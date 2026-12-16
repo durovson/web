@@ -25,15 +25,21 @@
         });
 
         const dark = colorScheme.content === "dark" || (colorScheme.content === "light dark" && systemTheme.matches);
+        root.dataset.ncTheme = dark ? "dark" : "light";
         themeToggle.setAttribute("aria-pressed", String(dark));
         themeToggle.title = dark ? "Включить светлую тему" : "Включить тёмную тему";
         themeColor.content = dark ? "#1c1c1e" : "#f4f4f5";
       }
 
+      function watchMedia(query, listener) {
+        if (typeof query.addEventListener === "function") query.addEventListener("change", listener);
+        else if (typeof query.addListener === "function") query.addListener(listener);
+      }
+
       syncThemeToggle();
       themeToggle.hidden = false;
-      systemTheme.addEventListener("change", syncThemeToggle);
-      fullMotion.addEventListener("change", () => {
+      watchMedia(systemTheme, syncThemeToggle);
+      watchMedia(fullMotion, () => {
         if (!fullMotion.matches) themeTransition?.skipTransition();
       });
 
@@ -64,7 +70,7 @@
           if (dark !== (themeToggle.getAttribute("aria-pressed") === "true")) applyTheme(dark);
         };
 
-        if (!fullMotion.matches || !document.startViewTransition || document.hidden) {
+        if (!fullMotion.matches || !document.startViewTransition || document.hidden || matchMedia("(pointer: coarse)").matches) {
           update();
           return;
         }
@@ -78,7 +84,12 @@
         root.style.setProperty("--theme-reveal-radius", `${radius}px`);
         root.setAttribute("data-theme-reveal", "");
 
-        const transition = document.startViewTransition(update);
+        let transition;
+        try { transition = document.startViewTransition(update); } catch {
+          root.removeAttribute("data-theme-reveal");
+          update();
+          return;
+        }
         themeTransition = transition;
         transition.ready.catch(() => {});
 
@@ -151,7 +162,7 @@
         projectNavigation.querySelector(".project-fallback").hidden = true;
         projectToggle.hidden = false;
         projectMenu.hidden = false;
-        narrowHeader.addEventListener("change", adaptMenu);
+        watchMedia(narrowHeader, adaptMenu);
 
         menu.addEventListener("toggle", async () => {
           if (!narrowHeader.matches) return;
@@ -160,7 +171,7 @@
           menuButton.setAttribute("aria-expanded", String(isOpen));
           if (isOpen) return;
 
-          await Promise.allSettled(menu.getAnimations().map((animation) => animation.finished));
+          if (typeof menu.getAnimations === "function") await Promise.allSettled(menu.getAnimations().map((animation) => animation.finished));
           if (narrowHeader.matches && !menu.matches(":popover-open")) setMobileProjects(false);
         });
 
@@ -238,7 +249,7 @@
               preparing.add(target);
               const frames = Array.from(target.querySelectorAll("img"), (frame) => {
                 frame.loading = "eager";
-                return frame.decode();
+                return typeof frame.decode === "function" ? frame.decode() : Promise.resolve();
               });
               const decoded = await Promise.allSettled(frames);
               preparing.delete(target);
@@ -259,7 +270,7 @@
         }
 
         syncPreviews();
-        fullMotion.addEventListener("change", syncPreviews);
+        watchMedia(fullMotion, syncPreviews);
         document.addEventListener("visibilitychange", syncPreviews);
       }
 
@@ -278,7 +289,7 @@
       const tasks = customConfig.querySelector(".contact-tasks");
       const compactBrief = matchMedia("(max-width: 55rem)");
       tasks.open = !compactBrief.matches;
-      compactBrief.addEventListener("change", () => { tasks.open = !compactBrief.matches; });
+      watchMedia(compactBrief, () => { tasks.open = !compactBrief.matches; });
       const copyButton = brief.querySelector(".copy-brief");
       const example = document.querySelector("#app-example");
       const estimateSum = brief.querySelector("#estimate-sum");
@@ -466,8 +477,8 @@
         }
         resetExtras.hidden = !paid.length;
         if (estimateSum.textContent !== usd(total)) {
-          if (estimateSum.textContent && fullMotion.matches) {
-            estimateSum.getAnimations().forEach((animation) => animation.cancel());
+          if (estimateSum.textContent && fullMotion.matches && typeof estimateSum.animate === "function") {
+            if (typeof estimateSum.getAnimations === "function") estimateSum.getAnimations().forEach((animation) => animation.cancel());
             estimateSum.animate([{ opacity: .5, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], {
               duration: 220, easing: "ease-out",
             });
@@ -666,18 +677,20 @@
 
       function restoreBrief() {
         const order = history.state?.order;
-        if (!order || !Object.hasOwn(projectTypes, order.kind) || !Object.hasOwn(plans, order.plan)) return;
+        if (!order || !Object.prototype.hasOwnProperty.call(projectTypes, order.kind) || !Object.prototype.hasOwnProperty.call(plans, order.plan)) return;
         projectKind.value = order.kind;
         brief.elements.plan.value = order.plan;
         requested.clear();
-        for (const id of order.addons) if (byId.has(id)) requested.add(id);
-        for (const [kind, values] of order.options) customOptions.set(kind, new Set(values));
-        message.value = order.message;
+        for (const id of (Array.isArray(order.addons) ? order.addons : [])) if (byId.has(id)) requested.add(id);
+        for (const entry of (Array.isArray(order.options) ? order.options : [])) {
+          if (Array.isArray(entry) && customOptions.has(entry[0]) && Array.isArray(entry[1])) customOptions.set(entry[0], new Set(entry[1]));
+        }
+        message.value = typeof order.message === "string" ? order.message : "";
         comment.value = order.comment ?? "";
         commentBox.open = !!order.commentOpen;
         tasks.open = order.tasksOpen ?? !compactBrief.matches;
         if (order.panel === contact.id) selectMode(contact);
-        selectGroup(Object.hasOwn(groups, order.group) ? order.group : "app");
+        selectGroup(Object.prototype.hasOwnProperty.call(groups, order.group) ? order.group : "app");
         breakdown.open = order.details;
         brief.querySelector(".scope").open = order.scope;
       }
