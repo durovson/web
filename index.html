@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>
-    try {
-      const saved = localStorage.getItem("notcollective-theme");
-      if (saved === "light" || saved === "dark") document.querySelector('meta[name="color-scheme"]').content = saved;
-    } catch {}
+    (function () {
+      var scheme = document.querySelector('meta[name="color-scheme"]');
+      var saved;
+      try { saved = localStorage.getItem("notcollective-theme"); } catch (error) {}
+      if (saved === "light" || saved === "dark") scheme.content = saved;
+      var dark = saved === "dark" || (saved !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-nc-theme", dark ? "dark" : "light");
+    })();
   </script>
   <meta name="theme-color" content="#f4f4f5">
   <meta name="description" content="NOTCOLLECTIVE разрабатывает Telegram-ботов, Mini Apps и сайты для бизнеса. Помогаем автоматизировать приём заявок и запускать каталоги, личные кабинеты и сервисы.">
   <title>NOTCOLLECTIVE · Студия разработки ботов, Mini Apps и сайтов</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjYWFiZjI5Ii8+CiAgPHBhdGggZmlsbD0iI2U4NzYzMCIgZD0iTTIzLjYgMjEKICAgIEMyOS43IDI1LjIgMzUuMSAzMCAzOS4yIDM1LjYKICAgIEM0Ni4zIDMzLjQgNTMuNyAzMy40IDYwLjggMzUuNgogICAgQzY0LjkgMzAgNzAuMyAyNS4yIDc2LjQgMjEKICAgIEM3OS4xIDMyLjEgNzkuMSA0MiA3NS43IDUyLjMKICAgIEM3Ni4yIDUzLjkgNzYuNSA1NS40IDc2LjUgNTYuOQogICAgTDg4LjYgNTggNzYuNCA2MS41CiAgICBDNzYuMyA2My40IDc1LjkgNjUgNzUuMiA2Ni40CiAgICBMODYgNzIuOCA3MyA3MC4yCiAgICBDNjcuNSA3Ni4yIDU4LjUgNzguOSA1MCA3OC45CiAgICBDNDEuNSA3OC45IDMyLjUgNzYuMiAyNyA3MC4yCiAgICBMMTQgNzIuOCAyNC44IDY2LjQKICAgIEMyNC4xIDY1IDIzLjcgNjMuNCAyMy42IDYxLjUKICAgIEwxMS40IDU4IDIzLjUgNTYuOQogICAgQzIzLjUgNTUuNCAyMy44IDUzLjkgMjQuMyA1Mi4zCiAgICBDMjAuOSA0MiAyMC45IDMyLjEgMjMuNiAyMVoiLz4KICA8cGF0aCBmaWxsPSIjZGJlM2RjIiBkPSJNMjkuMiA0OS41QzM4LjUgNDkuMSA0NC42IDUzLjkgNDUuNiA2Mi4zQzM2IDY0LjUgMjkuOCA2MCAyOS4yIDQ5LjVaCiAgICBNNzAuOCA0OS41QzYxLjUgNDkuMSA1NS40IDUzLjkgNTQuNCA2Mi4zQzY0IDY0LjUgNzAuMiA2MCA3MC44IDQ5LjVaIi8+Cjwvc3ZnPgo=">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261217-2">
   <noscript><style>.brief-tabs, .brief { display: none; } .contact { min-block-size: 0; }</style></noscript>
   <script>
     if (new URLSearchParams(location.search).get("demo") === "arena") {
@@ -504,6 +508,6 @@
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=20261217-2"></script>
 </body>
 </html>
